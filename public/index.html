@@ -2,22 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Blooket Flooder</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: #0f0f13; color: #e0e0e0; min-height: 100vh; padding: 20px; display: flex; justify-content: center; }
-    .card { background: #1a1a22; border: 1px solid #2a2a35; border-radius: 16px; padding: 24px; width: 100%; max-width: 400px; margin-top: 30px; }
+    .card { background: #1a1a22; border: 1px solid #2a2a35; border-radius: 16px; padding: 24px; width: 100%; max-width: 400px; margin-top: 40px; }
     h1 { text-align: center; margin-bottom: 24px; font-size: 1.5rem; color: #fff; }
     label { display: block; margin-bottom: 6px; font-size: 0.9rem; color: #aaa; }
     input { width: 100%; padding: 14px; margin-bottom: 18px; background: #121218; border: 1px solid #333; border-radius: 10px; color: #fff; font-size: 1.05rem; }
     input:focus { outline: none; border-color: #6c5ce7; }
-    button { width: 100%; padding: 16px; background: #6c5ce7; color: white; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 600; }
+    button { width: 100%; padding: 16px; background: #6c5ce7; color: white; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
     button:disabled { background: #444; }
-    #status { margin-top: 20px; font-size: 0.95rem; line-height: 1.55; max-height: 300px; overflow-y: auto; }
+    #status { margin-top: 20px; font-size: 0.95rem; line-height: 1.5; max-height: 280px; overflow-y: auto; }
     .ok { color: #00b894; }
     .fail { color: #ff7675; }
-    .info { color: #74b9ff; margin-bottom: 6px; }
+    .info { color: #74b9ff; }
   </style>
 </head>
 <body>
@@ -25,13 +25,13 @@
     <h1>Blooket Flooder</h1>
 
     <label>Game PIN</label>
-    <input type="text" id="pin" placeholder="1234567" inputmode="numeric">
+    <input type="text" id="pin" placeholder="1234567">
 
     <label>Bot Name Prefix</label>
-    <input type="text" id="prefix" placeholder="Fox" maxlength="12">
+    <input type="text" id="prefix" placeholder="Fox" value="Fox">
 
-    <label>Number of Bots (1-40)</label>
-    <input type="number" id="count" value="12" min="1" max="40">
+    <label>Number of Bots</label>
+    <input type="number" id="count" value="10" min="1" max="40">
 
     <button id="go">Flood</button>
 
@@ -39,28 +39,21 @@
   </div>
 
   <script>
-    const btn = document.getElementById('go');
-    const status = document.getElementById('status');
-
-    function log(msg, type = '') {
-      const div = document.createElement('div');
-      if (type) div.className = type;
-      div.textContent = msg;
-      status.appendChild(div);
-      status.scrollTop = status.scrollHeight;
-    }
-
-    btn.onclick = async () => {
+    document.getElementById('go').addEventListener('click', async () => {
       const pin = document.getElementById('pin').value.trim();
       const prefix = document.getElementById('prefix').value.trim() || 'Bot';
       const count = document.getElementById('count').value;
+      const status = document.getElementById('status');
+      const btn = document.getElementById('go');
 
-      if (!pin) return alert('Enter a PIN');
+      if (!pin) {
+        alert('Enter a PIN');
+        return;
+      }
 
       btn.disabled = true;
       btn.textContent = 'Flooding...';
-      status.innerHTML = '';
-      log('Starting...', 'info');
+      status.innerHTML = '<div class="info">Starting...</div>';
 
       try {
         const res = await fetch('/flood', {
@@ -71,5 +64,20 @@
 
         const data = await res.json();
 
+        status.innerHTML = '';
         data.results.forEach(r => {
-          log(r.status === 'joined' ? `✓ ${r.name}` : `✗ ${r.name}
+          const div = document.createElement('div');
+          div.className = r.status === 'joined' ? 'ok' : 'fail';
+          div.textContent = r.status === 'joined' ? `✓ ${r.name}` : `✗ ${r.name} → ${r.reason}`;
+          status.appendChild(div);
+        });
+      } catch (err) {
+        status.innerHTML = `<div class="fail">Error: ${err.message}</div>`;
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Flood';
+    });
+  </script>
+</body>
+</html>
